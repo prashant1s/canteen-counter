@@ -32,6 +32,9 @@ export function openStore(filename: string) {
 
 let store: ReturnType<typeof openStore> | undefined;
 export function getStore() {
+  if (store) return store;
   const folder = process.env.VERCEL ? tmpdir() : join(process.cwd(), "data");
-  return store ??= openStore(process.env.QUOTE_DB_PATH || join(folder, "quotes.sqlite"));
+  const filename = process.env.QUOTE_DB_PATH || join(folder, "quotes.sqlite");
+  store = openStore(filename);
+  return store;
 }

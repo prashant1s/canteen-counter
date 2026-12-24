@@ -4,7 +4,7 @@ import { calculateQuote, DeliveryRangeError } from "../lib/pricing";
 import { quoteInput } from "../lib/quote-input";
 import { getStore } from "./store";
 
-export function createApi(store = getStore) {
+export function createApi(getQuoteStore = getStore) {
   const api = new Hono().basePath("/api");
   api.get("/canteens", c => c.json(canteens));
   api.get("/quotes", c => {
@@ -13,7 +13,7 @@ export function createApi(store = getStore) {
       return c.json({ message: "Unknown canteen" }, 404);
     }
     c.header("Cache-Control", "no-store");
-    return c.json(store().list(slug));
+    return c.json(getQuoteStore().list(slug));
   });
   api.post("/quotes", async c => {
     let body: unknown;
@@ -25,12 +25,16 @@ export function createApi(store = getStore) {
     const result = quoteInput.safeParse(body);
     if (!result.success) {
       const issue = result.error.issues[0];
-      return c.json({ message: [issue.path.join("."), issue.message].filter(Boolean).join(": ") }, 400);
+      const field = issue.path.join(".");
+      const message = field ? `${field}: ${issue.message}` : issue.message;
+      return c.json({ message }, 400);
     }
     const canteen = canteens.find(item => item.slug === result.data.canteenSlug);
     if (!canteen) return c.json({ message: "Unknown canteen" }, 404);
     try {
-      return c.json(store().save(calculateQuote(canteen, result.data)), 201);
+      const price = calculateQuote(canteen, result.data);
+      const savedQuote = getQuoteStore().save(price);
+      return c.json(savedQuote, 201);
     } catch (error) {
       if (error instanceof DeliveryRangeError) return c.json({ message: error.message }, 400);
       throw error;

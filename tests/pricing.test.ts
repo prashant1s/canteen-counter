@@ -12,6 +12,15 @@ function quote(meters: number, cartValue = 15_000, orderTime = "12:00") {
 }
 
 describe("delivery pricing in paise", () => {
+  it("accounts for latitude when the destination is due east", () => {
+    // At 60° north, 0.01° of longitude is about 556 m.
+    const canteen = { ...north, latitude: 60, longitude: 0 };
+    const price = calculateQuote(canteen, {
+      canteenSlug: canteen.slug, userLat: 60, userLon: 0.01,
+      cartValue: 15_000, orderTime: "12:00",
+    });
+    expect(price).toMatchObject({ distanceMeters: 556, deliveryFee: 2500 });
+  });
   it.each([[0, 2000], [500, 2000], [501, 2500], [750, 2500], [751, 3000], [3000, 7000]])(
     "charges the correct fee at %i metres", (meters, fee) => {
       expect(quote(meters)).toMatchObject({ distanceMeters: meters, deliveryFee: fee });
