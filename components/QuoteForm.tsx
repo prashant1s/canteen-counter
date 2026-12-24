@@ -176,7 +176,7 @@ export function QuoteForm({ canteens, loadingCanteens, onQuote, onEdit }: QuoteF
             />
           </label>
         </div>
-        <p className="field-help">Sample campus coordinates are prefilled.</p>
+        <p className="field-help">Choose a delivery location within 3 km of your selected canteen.</p>
         {error && (
           <p className="error" role="alert">
             {error}
